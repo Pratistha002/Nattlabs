@@ -47,6 +47,13 @@ export function Navbar() {
             Home
           </NavLink>
 
+          <NavLink to="/industries" onClick={() => setOpen(false)}>
+            Industries
+          </NavLink>
+          <NavLink to="/success-stories" onClick={() => setOpen(false)}>
+            Success Stories
+          </NavLink>
+
           <div className="nav-dropdown">
             <button type="button" className="nav-drop-trigger" aria-haspopup="true">
               Solutions <ChevronDown size={15} />
@@ -60,13 +67,6 @@ export function Navbar() {
               ))}
             </div>
           </div>
-
-          <NavLink to="/industries" onClick={() => setOpen(false)}>
-            Industries
-          </NavLink>
-          <NavLink to="/success-stories" onClick={() => setOpen(false)}>
-            Success Stories
-          </NavLink>
 
           <div className="nav-dropdown">
             <button type="button" className="nav-drop-trigger" aria-haspopup="true">

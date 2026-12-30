@@ -140,7 +140,7 @@ export function ContentPage({ slug: slugProp }: Props) {
                     ))}
                   </div>
                   <div className="slab-media">
-                    <img src={section.imageUrl} alt={section.heading} loading="lazy" />
+                    <img src={encodeURI(section.imageUrl)} alt={section.heading} loading="lazy" />
                   </div>
                 </article>
               </Reveal>
