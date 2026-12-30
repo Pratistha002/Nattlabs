@@ -20,16 +20,68 @@ export async function fetchTestimonials(): Promise<Testimonial[]> {
   return FALLBACK_TESTIMONIALS
 }
 
+/** Section photos when Mongo was seeded without imageUrl (matched by heading). */
+const SECTION_IMAGE_URLS: Record<string, Record<string, string>> = {
+  transformation: {
+    'Learning and Development: Pioneering Innovation in Education': '/img/subpage/transformation1.png',
+    'Talent Empowerment: Cultivating Excellence in Every Individual': '/img/subpage/trans2.jpg',
+    'Fusion of Theory and Lab: Bridging the Gap Between Knowledge and Implementation':
+      '/img/subpage/trans3.png',
+    'Training Model: Fostering Meaningful Connections Through Dynamic Learning Experiences':
+      '/img/subpage/trans4.png',
+  },
+  solution: {
+    'Resource Acquisition': '/img/subpage/solution1.jpg',
+    'Transformative Learning & Development': '/img/subpage/solution2.jpg',
+    Deployment: '/img/subpage/solution3.jpg',
+  },
+  services: {
+    'Role-Ready Freshers': '/img/subpage/services1.png',
+    'Our Service Portfolio': '/img/subpage/services1.png',
+  },
+  industries: {
+    'IT Industry': '/img/subpage/industries1.png',
+    'Industry Focus': '/img/subpage/industries1.png',
+  },
+  values: {
+    Honesty: '/img/subpage/value1.png',
+  },
+  about: {
+    'The Leadership Behind Us': '/img/subpage/Founder-CEO.png',
+  },
+}
+
+function withSectionImages(page: PageContent): PageContent {
+  const byHeading = SECTION_IMAGE_URLS[page.slug]
+  const fallback = FALLBACK_PAGES[page.slug]
+  if (!byHeading && !fallback) return page
+
+  return {
+    ...page,
+    sections: page.sections.map((section) => {
+      if (section.imageUrl) return section
+      const fromMap = section.heading ? byHeading?.[section.heading] : undefined
+      if (fromMap) return { ...section, imageUrl: fromMap }
+      const fromFallback = fallback?.sections.find(
+        (s) => s.heading && s.heading === section.heading && s.imageUrl,
+      )?.imageUrl
+      return fromFallback ? { ...section, imageUrl: fromFallback } : section
+    }),
+  }
+}
+
 export async function fetchPage(slug: string): Promise<PageContent> {
   const data = await getJson<PageContent>(`/api/pages/${slug}`)
-  if (data?.slug) return data
-  return FALLBACK_PAGES[slug] ?? {
-    slug,
-    title: slug,
-    summary: '',
-    pillars: [],
-    sections: [],
-  }
+  if (data?.slug) return withSectionImages(data)
+  return (
+    FALLBACK_PAGES[slug] ?? {
+      slug,
+      title: slug,
+      summary: '',
+      pillars: [],
+      sections: [],
+    }
+  )
 }
 
 export async function submitContact(payload: {

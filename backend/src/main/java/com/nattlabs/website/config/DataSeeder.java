@@ -109,19 +109,81 @@ public class DataSeeder implements CommandLineRunner {
     private void seedPages() {
         if (pageContentRepository.count() > 0) {
             log.info("Page content already seeded, skipping.");
-            return;
+        } else {
+            pageContentRepository.saveAll(List.of(
+                    transformationPage(),
+                    solutionPage(),
+                    servicesPage(),
+                    industriesPage(),
+                    valuesPage(),
+                    careersPage(),
+                    aboutPage()
+            ));
+            log.info("Seeded page content.");
         }
 
-        pageContentRepository.saveAll(List.of(
-                transformationPage(),
-                solutionPage(),
-                servicesPage(),
-                industriesPage(),
-                valuesPage(),
-                careersPage(),
-                aboutPage()
-        ));
-        log.info("Seeded page content.");
+        repairPageImageUrls();
+    }
+
+    /**
+     * Older seeds stored section copy without imageUrl. Patch missing URLs in place
+     * so content pages show the matching /img/subpage assets without wiping Mongo.
+     */
+    private void repairPageImageUrls() {
+        Map<String, Map<String, String>> imagesBySlugAndHeading = Map.of(
+                "transformation", Map.of(
+                        "Learning and Development: Pioneering Innovation in Education", "/img/subpage/transformation1.png",
+                        "Talent Empowerment: Cultivating Excellence in Every Individual", "/img/subpage/trans2.jpg",
+                        "Fusion of Theory and Lab: Bridging the Gap Between Knowledge and Implementation", "/img/subpage/trans3.png",
+                        "Training Model: Fostering Meaningful Connections Through Dynamic Learning Experiences", "/img/subpage/trans4.png"
+                ),
+                "solution", Map.of(
+                        "Resource Acquisition", "/img/subpage/solution1.jpg",
+                        "Transformative Learning & Development", "/img/subpage/solution2.jpg",
+                        "Deployment", "/img/subpage/solution3.jpg"
+                ),
+                "services", Map.of(
+                        "Role-Ready Freshers", "/img/subpage/services1.png"
+                ),
+                "industries", Map.of(
+                        "IT Industry", "/img/subpage/industries1.png"
+                ),
+                "values", Map.of(
+                        "Honesty", "/img/subpage/value1.png"
+                ),
+                "about", Map.of(
+                        "The Leadership Behind Us", "/img/subpage/Founder-CEO.png"
+                )
+        );
+
+        int updated = 0;
+        for (PageContent page : pageContentRepository.findAll()) {
+            Map<String, String> byHeading = imagesBySlugAndHeading.get(page.getSlug());
+            if (byHeading == null || page.getSections() == null) {
+                continue;
+            }
+
+            boolean changed = false;
+            for (ContentSection section : page.getSections()) {
+                if (section.getHeading() == null) {
+                    continue;
+                }
+                String imageUrl = byHeading.get(section.getHeading());
+                if (imageUrl != null && !imageUrl.equals(section.getImageUrl())) {
+                    section.setImageUrl(imageUrl);
+                    changed = true;
+                }
+            }
+
+            if (changed) {
+                pageContentRepository.save(page);
+                updated++;
+            }
+        }
+
+        if (updated > 0) {
+            log.info("Corrected image URL(s) on {} page(s).", updated);
+        }
     }
 
     private PageContent transformationPage() {
@@ -177,19 +239,19 @@ public class DataSeeder implements CommandLineRunner {
                                 null),
                         section("Resource Acquisition",
                                 "Our strategy for acquiring resources focuses on tapping into talent pools in lesser-explored cities and regions abundant with potential. By conducting comprehensive assessments of their IT proficiency, knowledge, competencies, and inclinations, we add value to our employees by facilitating their career advancement and talent development, ensuring they are equipped for both present and future challenges.",
-                                null),
+                                "/img/subpage/solution1.jpg"),
                         section("Profiling",
                                 "Through our holistic approach to skills profiling, we aim to assess and address all the three spectrum of talent characteristics SKILL(s), LEVEL & ROLE, enabling us to assign tailored learning and development tracks. By targeting an end-state production-ready map, we streamline career planning for our employees. Moreover, standardizing roles, skills, and levels enhances clarity and direction for professional growth.",
                                 null),
                         section("Transformative Learning & Development",
                                 "Our transformative learning and development initiatives encompass an extensive training program conducted through our \"Training Factory.\" This program focuses on technical and role development through practical labs, simulations, and projects, ensuring the creation of production-ready talent. Participants gain hands-on expertise covering operations hygiene, collaboration, service level management, setting a solid foundation for success",
-                                null),
+                                "/img/subpage/solution2.jpg"),
                         section("Assessment",
                                 "Continuous assessment is integral to our training process, featuring exercises, unit tests, and comprehensive evaluations of technical skills, role, and lab performance. Panel assessments provide invaluable insights into role, skill, and level mapping, while industry-standard certifications validate proficiency. Transparent client-trainee communication ensures alignment and mutual understanding throughout the assessment process.",
                                 null),
                         section("Deployment",
                                 "Our deployment models are flexible and tailored as per organizations demand from dedicated, designated, flexi models. By bringing in focused governance, we aim to deliver an unmatched customer experience by building capability and capacity.",
-                                null)
+                                "/img/subpage/solution3.jpg")
                 ))
                 .build();
     }
@@ -212,7 +274,7 @@ public class DataSeeder implements CommandLineRunner {
                                 null),
                         section("Role-Ready Freshers",
                                 "We collaborate with reputable institutes to nurture talent during their academic journey. Through a rigorous assessment process, they are trained in designated technology roles while pursuing their studies. Upon completing their graduation/post-graduation, they undergo additional training to reach L1+ proficiency level before deployment.",
-                                null),
+                                "/img/subpage/services1.png"),
                         section("Role-Ready Experienced",
                                 "We undertake extensive hiring and onboarding processes for talent from underexplored geographies with relevant capabilities. We assess their current skill, level, and role proficiencies and assign tailored learning plans. Following over two months of intensive technical skill and role development alongside hands-on lab practice, they attain L2 proficiency level before deployment.",
                                 null),
@@ -250,7 +312,7 @@ public class DataSeeder implements CommandLineRunner {
                                 null),
                         section("IT Industry",
                                 "NATTLABS embarks on its journey with a modest focus on nurturing Role & Production ready talent within the IT industry initially, with plans to expand into other industry verticals as we evolve and mature. In the realm of IT, our Role-ready programs are meticulously curated to foster individuals with versatile skills, role development capabilities, access to labs, and essential knowledge necessary for success in dynamic IT environments (Data Centre, Cloud, Network, Security, Dev Ops, SAP, End-User Computing, Service Management, Tools, among others). From analysts to administrators, developers to specialists, our solutions cater to a diverse array of roles.",
-                                null),
+                                "/img/subpage/industries1.png"),
                         section("Expanding Across Verticals",
                                 "Similarly, we are developing comparable Role-Ready talent programs for various industry verticals including Banking & Financial Services, Life Sciences & Healthcare, Communication, Media & Entertainment, Transportation, Manufacturing & Logistics, Supply Chain, Energy & Utilities, and beyond.",
                                 null)
@@ -270,7 +332,7 @@ public class DataSeeder implements CommandLineRunner {
                                 null),
                         section("Honesty",
                                 "Honesty is our guiding star, illuminating the path of transparency and reliability in all our interactions. We believe in being forthright and truthful, fostering trust and credibility with our stakeholders at every turn.",
-                                null),
+                                "/img/subpage/value1.png"),
                         section("Integrity",
                                 "Upholding integrity is paramount to us, ensuring fairness and accountability in every decision we make. We hold ourselves to the highest ethical standards, striving to do what is right even when no one is watching.",
                                 null),
@@ -319,7 +381,7 @@ public class DataSeeder implements CommandLineRunner {
                                 null),
                         section("The Leadership Behind Us",
                                 "Arvind is a seasoned Business & Delivery leader with over three decades of dedication in the IT industry. His entrepreneurial mindset has driven transformative change, from establishing businesses to orchestrating transitions and transformations. Arvind's leadership extends to nurturing strong leaders, fostering motivation, and championing organizational change with strategic vision.\n\nThroughout his career, Arvind has led global engagements, modernizing organizations through cloud enablement, automation, and IT transformation programs. His expertise in organizational design and strategic vision has reshaped paradigms, driving efficiencies and value.\n\nHis global impact transcends borders, seamlessly managing diverse workforces and global delivery centers. His focus on continuous training ensures teams remain adept with NexGen and Digital Skills, navigating the IT landscape with agility.\n\nArvind envisions NATTLABS as a trailblazer in learning and development, empowering individuals and organizations globally. His vision aims to redefine talent development standards, fostering innovation and excellence across industries. With a focus on continuous learning, Arvind aims to equip individuals from all backgrounds with the tools they need to succeed in a dynamic landscape. His vision for NATTLABS is inclusive, empowering, and transformative, shaping a future where talent knows no boundaries.",
-                                null),
+                                "/img/subpage/Founder-CEO.png"),
                         section("Harnessing Industry Leadership",
                                 "NATTLABS thrives with the support & mentoring of industry leaders from various fields, bringing over 500 years of combined experience. Their insights and expertise play a pivotal role in establishing NATTLABS as a leading force in learning and development.\n\nTheir guidance shapes our path forward, helping us navigate the complexities of the industry with clarity and purpose. With their wealth of knowledge, they inspire our team to innovate and excel, pushing boundaries in talent development.\n\nTheir commitment to excellence fuels our ambition, driving us to redefine standards in the field. Their support is the foundation of our success, empowering us to lead the way in transforming how people learn and grow.",
                                 null),
